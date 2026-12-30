@@ -1,0 +1,7 @@
+polkit.addRule(function(action, subject) {
+    if (action.id === "xyz.zeroform.hyperclix.p2p.join" &&
+        subject.local &&
+        subject.active) {
+        return polkit.Result.YES;
+    }
+});

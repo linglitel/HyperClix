@@ -1,0 +1,153 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  FFMPEG_VERSION: "7.1.1"
+  FFMPEG_PREFIX: "/tmp/ffmpeg-static"
+
+jobs:
+  build-linux-x86_64:
+    name: Linux x86_64 (Ubuntu 24.04 / static minimal FFmpeg)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential clang libclang-dev libfontconfig1-dev libfreetype-dev \
+            libpipewire-0.3-dev libva-dev libxcb1-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev nasm pkg-config protobuf-compiler
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache static minimal FFmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ffmpeg-static
+          key: linux-x86_64-ubuntu2404-ffmpeg-${{ env.FFMPEG_VERSION }}-minimal-lgpl-v1
+
+      - name: Build static minimal LGPL FFmpeg (H.264/HEVC/AAC + MPEG-TS + VA-API)
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.xz" -o /tmp/ffmpeg.tar.xz
+          tar -xf /tmp/ffmpeg.tar.xz -C /tmp
+          cd "/tmp/ffmpeg-${FFMPEG_VERSION}"
+          ./configure \
+            --prefix="${FFMPEG_PREFIX}" \
+            --enable-static --disable-shared --enable-pic \
+            --disable-gpl --disable-nonfree \
+            --disable-programs --disable-doc --disable-debug \
+            --disable-everything --disable-autodetect --disable-network \
+            --disable-avdevice --disable-avfilter \
+            --enable-avcodec --enable-avformat --enable-avutil \
+            --enable-swscale --enable-swresample \
+            --enable-vaapi --enable-hwaccel=h264_vaapi,hevc_vaapi \
+            --enable-demuxer=mpegts,h264,hevc \
+            --enable-parser=h264,hevc,aac \
+            --enable-decoder=h264,hevc,aac \
+            --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb
+          make -j"$(nproc)"
+          make install
+          rm -rf /tmp/ffmpeg.tar.xz "/tmp/ffmpeg-${FFMPEG_VERSION}"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-x86_64-release-static-ffmpeg
+
+      - name: Build release binaries with static FFmpeg
+        env:
+          PKG_CONFIG_PATH: /tmp/ffmpeg-static/lib/pkgconfig
+        run: |
+          cargo build --release -p hyperclix-app --features static-ffmpeg
+          cargo build --release -p hyperclix-p2pd
+
+      - name: Verify minimal dynamic dependencies (no system FFmpeg SONAME)
+        run: |
+          readelf -d target/release/hyperclix-app | grep NEEDED
+          if readelf -d target/release/hyperclix-app | grep -E 'libav(codec|format|util)|libsw(scale|resample)'; then
+            echo "ERROR: dynamic FFmpeg dependency leaked into release binary" >&2
+            exit 1
+          fi
+
+      - name: Package .deb and .tar.gz
+        run: |
+          set -euo pipefail
+          RAW_VER="${GITHUB_REF_NAME#v}"
+          if [ -z "$RAW_VER" ] || [ "$RAW_VER" = "main" ]; then
+            RAW_VER="$(grep -m1 '^version = ' Cargo.toml | cut -d'"' -f2)"
+          fi
+          DEB_VER="${RAW_VER//-/\~}"
+          mkdir -p dist
+
+          STAGE="dist/hyperclix-${RAW_VER}-linux-x86_64"
+          mkdir -p "${STAGE}/bin" "${STAGE}/p2pd"
+          cp target/release/hyperclix-app "${STAGE}/bin/hyperclix"
+          cp target/release/hyperclix-p2pd "${STAGE}/bin/hyperclix-p2pd"
+          cp packaging/p2pd/* "${STAGE}/p2pd/"
+          cp LICENSE "${STAGE}/"
+          tar -C dist -czf "dist/hyperclix-${RAW_VER}-linux-x86_64.tar.gz" "hyperclix-${RAW_VER}-linux-x86_64"
+          rm -rf "${STAGE}"
+
+          DEB="dist/deb"
+          mkdir -p "${DEB}/DEBIAN" \
+            "${DEB}/usr/bin" \
+            "${DEB}/usr/libexec" \
+            "${DEB}/usr/lib/systemd/system" \
+            "${DEB}/usr/lib/sysusers.d" \
+            "${DEB}/usr/lib/NetworkManager/conf.d" \
+            "${DEB}/usr/share/dbus-1/system.d" \
+            "${DEB}/usr/share/dbus-1/system-services" \
+            "${DEB}/usr/share/polkit-1/actions" \
+            "${DEB}/usr/share/polkit-1/rules.d" \
+            "${DEB}/usr/share/icons/hicolor/scalable/apps"
+          install -m 0755 target/release/hyperclix-app "${DEB}/usr/bin/hyperclix"
+          install -m 0755 target/release/hyperclix-p2pd "${DEB}/usr/libexec/hyperclix-p2pd"
+          install -m 0644 packaging/p2pd/hyperclix-p2pd.service "${DEB}/usr/lib/systemd/system/"
+          install -m 0644 packaging/p2pd/hyperclix-p2p.sysusers.conf "${DEB}/usr/lib/sysusers.d/hyperclix-p2p.conf"
+          install -m 0644 packaging/p2pd/90-hyperclix-unmanaged.conf "${DEB}/usr/lib/NetworkManager/conf.d/"
+          install -m 0644 packaging/p2pd/xyz.zeroform.HyperClix.P2P.conf "${DEB}/usr/share/dbus-1/system.d/"
+          install -m 0644 packaging/p2pd/xyz.zeroform.HyperClix.P2P.service "${DEB}/usr/share/dbus-1/system-services/"
+          install -m 0644 packaging/p2pd/xyz.zeroform.hyperclix.policy "${DEB}/usr/share/polkit-1/actions/"
+          install -m 0644 packaging/p2pd/50-xyz.zeroform.hyperclix.rules "${DEB}/usr/share/polkit-1/rules.d/"
+          install -m 0644 crates/hyperclix-app/assets/icons/icon.svg "${DEB}/usr/share/icons/hicolor/scalable/apps/io.hyperclix.App.svg"
+
+          cat > "${DEB}/DEBIAN/control" <<EOF
+          Package: hyperclix
+          Version: ${DEB_VER}
+          Section: net
+          Priority: optional
+          Architecture: amd64
+          Maintainer: HyperClix Maintainers <noreply@users.noreply.github.com>
+          Depends: libc6 (>= 2.39), libpipewire-0.3-0 (>= 0.3.49), libxcb1, libxkbcommon0, libxkbcommon-x11-0, libva2, libva-drm2
+          Recommends: wpasupplicant, iw
+          Description: Native Linux desktop companion for phone screen mirroring and file sync
+           Single-process pure-Rust GPUI desktop application with statically linked minimal
+           LGPL FFmpeg decoding for Ubuntu 24.04+ and Deepin 25+.
+          EOF
+
+          dpkg-deb --build --root-owner-group "${DEB}" "dist/hyperclix_${DEB_VER}_amd64.deb"
+          rm -rf "${DEB}"
+          sha256sum dist/* > dist/SHA256SUMS
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: hyperclix-linux-x86_64
+          path: dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust-linux:
+    name: Rust Linux (fmt, clippy, test, guardrails)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang dbus-daemon libavcodec-dev libavformat-dev libavutil-dev \
+            libclang-dev libfontconfig1-dev libfreetype-dev libpipewire-0.3-dev \
+            libswresample-dev libswscale-dev libxcb1-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev pkg-config protobuf-compiler
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: linux-x86_64
+      - name: Enforce zero #[allow(...)] attributes
+        run: |
+          if grep -rnE '#!?\[allow\(' crates/; then
+            echo "Found forbidden #[allow(...)] attribute" >&2
+            exit 1
+          fi
+      - name: Validate embedded i18n locale parity
+        run: |
+          python3 -c '
+          import json, os, sys
+
+          loc_dir = os.path.join("crates", "hyperclix-app", "assets", "locales")
+          files = sorted(f for f in os.listdir(loc_dir) if f.endswith(".json"))
+          if "zh-CN.json" not in files or "en-US.json" not in files:
+              sys.exit("Missing base locale files zh-CN.json / en-US.json")
+
+          with open(os.path.join(loc_dir, "zh-CN.json"), encoding="utf-8") as fh:
+              base = json.load(fh)
+          base_keys = sorted(k for k in base if k != "_meta")
+
+          for fname in files:
+              with open(os.path.join(loc_dir, fname), encoding="utf-8") as fh:
+                  data = json.load(fh)
+              meta = data.get("_meta")
+              if not isinstance(meta, dict) or not isinstance(meta.get("name"), str) or not meta["name"].strip():
+                  sys.exit(f"{fname}: missing _meta.name")
+              keys = sorted(k for k in data if k != "_meta")
+              extra = sorted(set(keys) - set(base_keys))
+              missing = sorted(set(base_keys) - set(keys))
+              if extra:
+                  sys.exit(f"{fname}: unknown keys not in zh-CN.json: {extra}")
+              if missing:
+                  sys.exit(f"{fname}: missing keys from zh-CN.json: {missing}")
+
+          print(f"Validated {len(files)} locale(s) with {len(base_keys)} keys.")
+          '
+      - name: Format check
+        run: cargo fmt --all -- --check
+      - name: Clippy (workspace)
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Workspace tests
+        run: cargo test --workspace
+      - name: Test desktop activation and notifications on an isolated session bus
+        run: dbus-run-session -- cargo test -p hyperclix-app --lib desktop_bus_round_trip -- --ignored
+      - name: Enforce dependency boundaries
+        run: |
+          if cargo tree --workspace | grep -iE '\b(openssl|openssl-sys|tokio-openssl|interprocess|alsa|alsa-sys|tauri|webkit2gtk|gtk|gtk-sys)\b'; then
+            echo "Forbidden dependency found in workspace graph" >&2
+            exit 1
+          fi
+          if cargo tree -p hyperclix-app --depth 1 | grep -iE '\b(x11rb|wayland-client|wayland-protocols|wayland-sys)\b'; then
+            echo "Forbidden direct X11/Wayland FFI dependency in hyperclix-app" >&2
+            exit 1
+          fi
+          if cargo tree -p hyperclix-proto | grep -iE '\b(zbus|rtnetlink|pipewire|wl-clipboard|webkit|tauri|gtk|wayland-client|x11rb|gpui|ksni)\b'; then
+            echo "Forbidden OS/GUI dependency leaked into hyperclix-proto" >&2
+            exit 1
+          fi
+          if cargo tree -p hyperclix-core | grep -iE '\b(webkit|tauri|gtk|wayland-client|x11rb|gpui|ffmpeg|pipewire|ksni)\b'; then
+            echo "Forbidden media/GUI dependency leaked into hyperclix-core" >&2
+            exit 1
+          fi
+          if cargo tree -p hyperclix-p2pd | grep -iE '\b(ffmpeg|pipewire|webkit|tauri|gtk|x11rb|gpui|ksni)\b'; then
+            echo "Forbidden media/GUI dependency leaked into hyperclix-p2pd" >&2
+            exit 1
+          fi
+          if grep -rnE '^\s*(openssl|tokio-openssl|interprocess|x11rb|alsa|tauri|webkit2gtk|gtk|wayland-client|wayland-protocols|wayland-sys)\b' Cargo.toml crates/*/Cargo.toml; then
+            echo "Forbidden direct dependency declared in Cargo.toml" >&2
+            exit 1
+          fi

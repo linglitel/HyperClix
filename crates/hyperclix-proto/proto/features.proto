@@ -1,0 +1,170 @@
+syntax = "proto2";
+
+package hyperclix.proto.features;
+
+// ---------------------------------------------------------------------------
+// Camera hardware discovery and control metadata
+// ---------------------------------------------------------------------------
+
+message HardwareInfo {
+  optional string id = 1;
+  optional string owner = 2;
+  optional uint64 kind = 4;
+  optional string property = 5;
+  optional string attributes = 6;
+  optional string device_id = 7;
+  optional string device_name = 8;
+  optional uint64 device_type = 9;
+}
+
+message CameraBody {
+  optional uint64 code = 1;
+  optional uint64 action = 2;
+  optional uint64 sub_action = 3;
+  optional uint64 device_type = 4;
+  optional string service_name = 5;
+  optional uint64 flag = 6;
+  repeated HardwareInfo hardware = 7;
+  optional uint64 status = 8;
+}
+
+message CameraEnvelope {
+  optional uint64 version = 1;
+  optional string own_id = 2;
+  optional uint64 timestamp = 3;
+  optional string category = 4;
+  optional uint64 seq_id = 5;
+  optional uint64 packet_type = 6;
+  optional uint64 response_code = 7;
+  optional CameraBody body = 8;
+}
+
+// ---------------------------------------------------------------------------
+// Cross-device clipboard control messages
+// ---------------------------------------------------------------------------
+
+message ClipboardTextRequest {
+  optional uint32 sequence = 1;
+  optional uint64 item = 2;
+  optional uint32 code = 3;
+}
+
+message ClipboardTextResponse {
+  optional uint32 sequence = 1;
+  optional uint64 item = 2;
+  optional uint32 code = 3;
+  optional uint64 status = 4;
+  optional string text = 5;
+}
+
+message ClipboardFileInfoRequest {
+  optional uint32 sequence = 1;
+}
+
+message ClipboardFileInfoMeta {
+  optional string name = 1;
+  optional uint64 size = 2;
+}
+
+message ClipboardFileInfoRow {
+  optional uint64 index = 1;
+  optional ClipboardFileInfoMeta info = 2;
+}
+
+message ClipboardFileInfoResponse {
+  optional uint32 sequence = 1;
+  optional uint64 status = 2;
+  repeated ClipboardFileInfoRow items = 3;
+}
+
+message ClipboardFileContentRequest {
+  optional uint32 sequence = 1;
+  optional uint64 item = 2;
+}
+
+message ClipboardFileFailure {
+  optional uint32 sequence = 1;
+  optional uint64 item = 2;
+  optional uint64 status = 3;
+}
+
+message ClipboardHistoryRequest {
+  optional uint64 timestamp = 1;
+}
+
+message ClipboardThumbnail {
+  optional uint32 code = 1;
+  optional string name = 2;
+  optional uint64 size = 3;
+  optional string text = 4;
+  optional bool complete = 5;
+}
+
+message ClipboardHistoryItem {
+  optional uint32 sequence = 1;
+  optional uint64 timestamp = 2;
+  repeated ClipboardThumbnail thumbnails = 3;
+}
+
+message ClipboardHistoryResponse {
+  optional uint32 last_sequence = 1;
+  repeated ClipboardHistoryItem items = 2;
+  optional uint64 status = 3;
+}
+
+message ClipboardEnvelope {
+  optional uint64 kind = 1;
+  optional ClipboardTextRequest text_request = 2;
+  optional ClipboardFileInfoRequest file_info_request = 3;
+  optional ClipboardTextResponse text_response = 4;
+  optional ClipboardFileInfoResponse file_info_response = 5;
+  optional ClipboardFileContentRequest file_content_request = 6;
+  optional ClipboardFileFailure file_failure = 7;
+  optional ClipboardHistoryRequest history_request = 8;
+  optional ClipboardHistoryResponse history_response = 9;
+}
+
+// ---------------------------------------------------------------------------
+// File transfer control messages
+// ---------------------------------------------------------------------------
+
+message WireFileInfo {
+  optional string name = 1;
+  optional uint64 size = 2;
+  optional string id = 3;
+  optional string hash = 4;
+  optional string mime_type = 5;
+}
+
+message FileSendEnvelope {
+  optional int32 tag = 1;
+  optional bytes body = 2;
+  optional int32 version = 3;
+}
+
+message FileSendRequestBody {
+  optional int32 request_id = 1;
+  optional string device_name = 2;
+  optional string job_id = 3;
+  repeated WireFileInfo files = 5;
+}
+
+message FileSendRequestResponseBody {
+  optional int32 request_id = 1;
+  optional uint64 reject_reason = 3;
+}
+
+message FileSendCompleteRequestBody {
+  optional int32 request_id = 1;
+  optional string job_id = 2;
+}
+
+message FileSendCompleteResponseBody {
+  optional int32 request_id = 1;
+  optional string action = 3;
+}
+
+message FileSendCancelBody {
+  optional int32 request_id = 1;
+  optional uint64 reason = 3;
+}

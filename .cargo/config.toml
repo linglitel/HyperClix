@@ -1,0 +1,5 @@
+# Windows MSVC defaults to a 1 MB main-thread stack; raise it to 8 MB (matching
+# Linux) so bindgen/libclang (ffmpeg-sys-next) and deep GPUI layout trees do not
+# hit stack overflows.
+[target.'cfg(all(target_os = "windows", target_env = "msvc"))']
+rustflags = ["-C", "link-arg=/STACK:8388608"]

@@ -1,0 +1,119 @@
+[workspace]
+members = [
+    "crates/hyperclix-proto",
+    "crates/hyperclix-core",
+    "crates/hyperclix-p2pd",
+    "crates/hyperclix-app",
+]
+resolver = "3"
+
+[workspace.package]
+version = "2.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+hyperclix-proto = { path = "crates/hyperclix-proto" }
+hyperclix-core = { path = "crates/hyperclix-core" }
+
+# Pure Rust protocol, crypto, networking, and async foundations
+aes = "0.9"
+aes-gcm = "0.11"
+anyhow = "1"
+auto-launch = "0.6"
+base64 = "0.22"
+bytes = "1"
+cc = "1"
+crc32fast = "1"
+der = { version = "0.8", features = ["pem", "std", "oid", "flagset"] }
+directories = "6"
+futures-util = "0.3"
+hex = "0.4"
+hickory-proto = { version = "0.26", features = ["mdns"] }
+hkdf = "0.13"
+hostname = "0.4"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server", "client"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+open = "5"
+netdev = { version = "0.48", default-features = false, features = ["gateway"] }
+p256 = { version = "0.14", features = ["ecdh", "ecdsa", "pkcs8", "pem"] }
+pkcs8 = { version = "0.11", features = ["pem", "std"] }
+prost = "0.14"
+prost-build = "0.14"
+rand = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "cookies", "rustls-tls"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "tls12", "std"] }
+rustls-pki-types = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+shellexpand = { version = "3", default-features = false, features = ["base-0", "tilde"] }
+signature = "3"
+socket2 = { version = "0.6", features = ["all"] }
+spki = { version = "0.8", features = ["pem", "std"] }
+subtle = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "sync", "time", "io-util"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+url = "2"
+uuid = { version = "1", features = ["v4"] }
+webpki-roots = "1"
+x509-cert = { version = "0.3", features = ["pem", "std", "builder"] }
+zeroize = { version = "1", features = ["derive"] }
+
+# Media decoding (used only in hyperclix-app)
+ffmpeg-next = { version = "9", default-features = false, features = ["codec", "format", "software-scaling", "software-resampling"] }
+
+# Native GPUI interface (used only in hyperclix-app)
+async-channel = "2"
+gpui = { version = "=0.3.0", default-features = false }
+gpui_platform = { version = "=0.3.0", default-features = false }
+gpui-component = "1.2.0"
+gpui-kit-assets = "1.2.0"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+smallvec = "1"
+
+# Linux-only system crates
+clap = { version = "4", features = ["derive"] }
+dhcproto = "0.15"
+etherparse = "0.21"
+ksni = { version = "0.3", default-features = false, features = ["tokio"] }
+pipewire = { version = "0.10", features = ["v0_3_49"] }
+wl-clipboard-rs = "0.9.5"
+libc = "0.2"
+netlink-packet-core = "0.9"
+netlink-sys = "0.9"
+rtnetlink = "0.24"
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+# Windows-only system crate (features enabled strictly per-crate)
+windows = { version = "0.62", default-features = false, features = ["std"] }
+
+[profile.dev]
+debug = 1
+
+[profile.release]
+lto = "thin"
+
+[profile.release.package.aes-gcm]
+opt-level = 3
+[profile.release.package.aes]
+opt-level = 3
+[profile.release.package.ghash]
+opt-level = 3
+[profile.release.package.polyval]
+opt-level = 3
+
+[workspace.lints.clippy]
+all = "warn"
+await_holding_lock = "warn"
+dbg_macro = "warn"
+manual_let_else = "warn"
+redundant_clone = "warn"
+todo = "warn"
+unnested_or_patterns = "warn"

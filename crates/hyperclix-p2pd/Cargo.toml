@@ -1,0 +1,25 @@
+[package]
+name = "hyperclix-p2pd"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Sandboxed non-root Wi-Fi Direct GC helper daemon for HyperClix (hcp2p0..7 only)"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+anyhow.workspace = true
+clap.workspace = true
+dhcproto.workspace = true
+etherparse.workspace = true
+futures-util.workspace = true
+hex.workspace = true
+libc.workspace = true
+rand.workspace = true
+rtnetlink.workspace = true
+tokio = { workspace = true, features = ["fs", "process", "signal"] }
+uuid.workspace = true
+zbus.workspace = true
+
+[lints]
+workspace = true

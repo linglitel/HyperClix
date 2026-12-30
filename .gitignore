@@ -1,0 +1,31 @@
+# Local scratch files and build artifacts.
+artifacts/
+captures/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Account credentials and local configuration.
+.env
+.env.*
+!.env.example
+local-config.json
+/config.json
+credentials.json
+device.json
+*.pem
+*.key
+*.log
+
+# Local agent instructions, handoff notes, roadmap, and device utilities.
+/AGENTS.md
+/HANDOFF.md
+/docs/ROADMAP.md
+/scripts/
+
+# Rust build output.
+target/

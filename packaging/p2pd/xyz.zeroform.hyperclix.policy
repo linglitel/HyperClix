@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/polkit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>HyperClix</vendor>
+  <vendor_url>https://github.com/ZeroFormStudio/HyperClix</vendor_url>
+
+  <action id="xyz.zeroform.hyperclix.p2p.join">
+    <description>Create an isolated Wi-Fi Direct interface (hcp2p0..7) for HyperClix</description>
+    <description xml:lang="zh_CN">为 HyperClix 创建独立并发 Wi-Fi Direct 虚拟网卡（hcp2p0..7）</description>
+    <message>Authentication is required to establish an isolated HyperClix Wi-Fi Direct link</message>
+    <message xml:lang="zh_CN">建立独立的 HyperClix Wi-Fi Direct 并发直连需要授权</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_self_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.owner">unix-user:hyperclix-p2p</annotate>
+  </action>
+</policyconfig>

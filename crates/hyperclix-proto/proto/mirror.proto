@@ -1,0 +1,185 @@
+syntax = "proto2";
+
+package hyperclix.proto.mirror;
+
+message ScreenUpdate {
+  optional uint64 session_id = 1;
+  optional uint32 screen_id = 2;
+  optional uint32 configuration = 3;
+  optional uint64 update_flag = 4;
+  optional uint32 port = 5;
+  optional uint32 width = 6;
+  optional uint32 height = 7;
+  optional string package = 11;
+  optional uint32 support_max = 12;
+  optional bool landscape = 14;
+  optional string app_name = 15;
+  optional int32 volume = 20;
+  optional bool supports_volume = 21;
+  optional uint32 real_width = 23;
+  optional uint32 real_height = 24;
+}
+
+message ScreenCommandMsg {
+  optional uint64 session_id = 1;
+  optional uint32 screen_id = 2;
+  optional uint32 command = 3;
+  optional uint32 width = 4;
+  optional uint32 height = 5;
+  optional uint32 reason = 7;
+  optional uint32 density = 8;
+}
+
+message AppCommandMsg {
+  optional uint32 command = 1;
+  optional bool is_portrait = 2;
+  optional bool resize = 3;
+  optional string package = 4;
+  optional uint32 width = 5;
+  optional uint32 height = 6;
+  optional uint32 screen_id = 7;
+  optional uint32 density = 8;
+  optional bool prefer_phone_ime = 12;
+}
+
+message ScreenAckMsg {
+  optional uint64 session_id = 1;
+  optional uint32 screen_id = 2;
+  optional uint64 update_flag = 4;
+}
+
+message MouseInputMsg {
+  optional uint64 session_id = 1;
+  optional uint32 screen_id = 2;
+  optional uint32 action = 3;
+  optional uint32 state = 4;
+  optional int32 x = 5;
+  optional int32 y = 6;
+  optional int32 scroll = 7;
+}
+
+message KeyData {
+  optional uint32 code = 1;
+  optional uint32 meta = 2;
+  optional bool down = 3;
+}
+
+message InputMsg {
+  optional uint64 session_id = 1;
+  optional uint32 screen_id = 2;
+  optional KeyData key = 3;
+  optional string text = 4;
+  optional uint32 kind = 5;
+}
+
+message AudioFocusMsg {
+  optional uint64 session_id = 1;
+  optional uint32 screen_id = 2;
+  optional bool muted = 3;
+  optional uint32 focus_gain = 6;
+  optional uint32 usage = 7;
+  optional string package_name = 8;
+  optional string client_id = 9;
+  optional uint32 channel_type = 10;
+  optional uint64 update_flag = 11;
+}
+
+message VolumeSetMsg {
+  optional uint64 kind = 1;
+  optional uint32 basis_points = 2;
+}
+
+message DragMsg {
+  optional uint64 session_id = 1;
+  optional uint64 action = 2;
+  optional uint32 screen_id = 3;
+  optional int32 x = 4;
+  optional int32 y = 5;
+  optional bytes data = 6;
+}
+
+message RecentAppEntry {
+  optional string package = 2;
+  optional bytes icon = 4;
+}
+
+message RecentAppName {
+  optional string name = 2;
+}
+
+message RecentAppsClip {
+  repeated RecentAppEntry apps = 2;
+  repeated RecentAppName names = 3;
+}
+
+message RecentAppsMsg {
+  optional RecentAppsClip clip = 1;
+  optional uint32 command = 2;
+}
+
+message RelayTrackTime {
+  optional int64 start_time = 1;
+  optional int64 send_time = 2;
+}
+
+message RelayApplication {
+  optional string app_name = 1;
+  optional bytes app_icon = 2;
+  optional string description = 3;
+  optional string process_name = 4;
+  optional uint32 kind = 5;
+  optional bool is_relay = 6;
+  optional bool is_hide_icon = 7;
+  optional RelayTrackTime track_time = 8;
+  optional bool no_icon = 9;
+  optional bool support_sub_screen = 10;
+  optional bool support_handoff = 11;
+  optional bool unregister_relay = 12;
+  optional bool support_pin = 13;
+}
+
+message RelayBrowser {
+  optional uint32 url_type = 1;
+  optional string url = 2;
+  optional string cookie = 3;
+  repeated string target_packages = 4;
+  optional uint64 session_id = 5;
+  optional string package = 6;
+}
+
+message RelayOffice {
+  optional uint32 office_type = 1;
+  optional string download_url = 2;
+  optional string download_path = 3;
+  optional uint32 progress_page = 4;
+  optional uint32 progress_range = 5;
+  optional string progress_string = 6;
+  optional uint64 download_size = 7;
+  optional uint64 session_id = 8;
+  optional string package = 9;
+  optional uint32 use_adv = 10;
+}
+
+message RelayAppIntent {
+  repeated string target_packages = 1;
+  optional string signature = 2;
+  optional string uri = 3;
+  optional uint64 session_id = 4;
+  optional string package = 5;
+}
+
+message SimpleEventMsg {
+  optional uint64 session_id = 1;
+  optional uint32 event = 2;
+  optional int32 int_value = 4;
+}
+
+message ResourceItem {
+  optional string url = 1;
+  optional string name = 2;
+  optional uint64 size = 3;
+}
+
+message ResourceList {
+  repeated ResourceItem items = 2;
+}

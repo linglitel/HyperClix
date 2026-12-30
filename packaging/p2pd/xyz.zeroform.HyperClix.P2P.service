@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=xyz.zeroform.HyperClix.P2P
+Exec=/usr/libexec/hyperclix-p2pd
+User=hyperclix-p2p
+SystemdService=hyperclix-p2pd.service
