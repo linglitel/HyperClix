@@ -178,6 +178,10 @@ pub enum UiCommand {
     },
     CancelConnect,
     ReconnectSaved(SavedDevice),
+    SetRinging {
+        session_id: String,
+        enabled: bool,
+    },
     UpgradeP2p(String),
     Disconnect(String),
     FetchApps(String),
@@ -546,6 +550,13 @@ pub async fn run_actor(
                             let _ = signals.try_send(AppSignal::Toast(ToastKind::Warning, msg));
                         }
                         let _ = signals.try_send(AppSignal::Connecting(None));
+                    }
+                    UiCommand::SetRinging { session_id, enabled } => {
+                        if let Err(err) = app.set_ringing(&session_id, enabled).await {
+                            tracing::warn!("ringer command failed: {err:#}");
+                            let message = app.config().language.text("dashboard.ringFailed").to_owned();
+                            let _ = signals.try_send(AppSignal::Toast(ToastKind::Error, message));
+                        }
                     }
                     UiCommand::UpgradeP2p(session_id) => {
                         if let Err(err) = app.upgrade(&session_id).await {

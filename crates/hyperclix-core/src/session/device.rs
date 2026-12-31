@@ -149,6 +149,7 @@ pub(super) fn init_services(opts: &ConnectOptions) -> Vec<DeviceService> {
 /// Services that require an authenticated IP endpoint for incoming channels.
 pub(super) fn add_ip_services(services: &mut Vec<DeviceService>) {
     for (id, data) in [
+        (service::PHONE_CONTROL, Vec::new()),
         (service::CAMERA_METADATA, Vec::new()),
         (service::CAMERA_COMMAND, COMMAND_VERSION.to_vec()),
     ] {

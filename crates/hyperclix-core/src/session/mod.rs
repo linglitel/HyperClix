@@ -29,6 +29,7 @@ use hyperclix_proto::{
     messages::{
         device::{NetworkDevice, NetworkDeviceExt},
         mirror,
+        phone::Battery,
     },
     service,
 };
@@ -79,6 +80,9 @@ pub struct SessionSummary {
     pub ble_address: Option<String>,
     pub wifi_ssid: Option<String>,
     pub services: Vec<String>,
+    pub battery: Option<Battery>,
+    /// Unknown until the phone confirms that its ringer can be controlled.
+    pub ringing: Option<bool>,
     pub state: SessionState,
     pub clipboard_enabled: bool,
     pub relay_enabled: bool,
@@ -102,6 +106,8 @@ impl SessionSummary {
             ble_address: None,
             wifi_ssid: None,
             services: Vec::new(),
+            battery: None,
+            ringing: None,
             state: SessionState::Connecting,
             clipboard_enabled: false,
             relay_enabled: false,

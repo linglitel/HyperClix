@@ -6,6 +6,7 @@ pub mod clipboard;
 pub mod desktop;
 pub(crate) mod hardware;
 pub mod mishare;
+pub mod phone;
 pub mod relay;
 
 use std::path::Path;

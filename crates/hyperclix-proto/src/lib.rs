@@ -26,6 +26,8 @@ pub(crate) mod message_center {
 pub mod service {
     pub const NETWORKING: &str = "00150323";
     pub const CAST: &str = "com.xiaomi.mirror:cast";
+    pub const PHONE_CONTROL: &str = "com.milink.service:shared_channel";
+    pub const FIND_DEVICE: &str = "com.xiaomi.finddevice:findDeviceService";
     pub const CAMERA_METADATA: &str = "com.milink.service:distributedHardware";
     pub const CAMERA_COMMAND: &str = "com.milink.service:cameraCommand";
     pub const CAMERA_P2P: &str = "com.milink.service:cameraP2P";

@@ -12,9 +12,9 @@ use anyhow::{Context, Result, ensure};
 use hyperclix_core::{
     Account, AccountSummary, AppOptions, BleDevice, CallController, CallSnapshot, CameraOptions,
     CameraPreview, Clipboard, ClipboardContent, CoreEvent, LanEndpoint, LinkKind, MiShare,
-    PhoneApp, RelayApp, RelayContent, RelayMonitor, Screen, Session, SessionState, SessionSummary,
-    TransferDirection, TransferEvent, TransferTask, WifiConcurrencyInfo, features::apps, net,
-    paths, probe_wifi_concurrency,
+    PhoneApp, PhoneControl, RelayApp, RelayContent, RelayMonitor, Screen, Session, SessionState,
+    SessionSummary, TransferDirection, TransferEvent, TransferTask, WifiConcurrencyInfo,
+    features::apps, net, paths, probe_wifi_concurrency,
 };
 use std::{collections::HashMap, path::PathBuf};
 use tokio::sync::{broadcast, mpsc};
@@ -90,6 +90,7 @@ enum SessionHandle {
 pub struct Connection {
     handle: SessionHandle,
     wifi_adapter_id: Option<String>,
+    phone: Option<PhoneControl>,
     clipboard: Option<Clipboard>,
     relay: Option<RelayMonitor>,
     calling: Option<CallController>,
@@ -109,6 +110,7 @@ impl Connection {
         Self {
             handle: SessionHandle::Connecting(Box::new(summary)),
             wifi_adapter_id: None,
+            phone: None,
             clipboard: None,
             relay: None,
             calling: None,
@@ -481,6 +483,11 @@ impl AppState {
     }
 
     async fn start_ip_features(&mut self, id: &str) {
+        if let Some(conn) = self.sessions.get_mut(id)
+            && let Ok(session) = conn.session()
+        {
+            conn.phone = PhoneControl::start(session, self.config.connect_options().name);
+        }
         if self.config.auto_relay
             && let Err(e) = self.set_relay(id, true).await
         {
@@ -491,6 +498,15 @@ impl AppState {
         {
             tracing::warn!("calling start failed: {e}");
         }
+    }
+
+    pub async fn set_ringing(&self, id: &str, enabled: bool) -> Result<()> {
+        self.connection(id)?
+            .phone
+            .as_ref()
+            .context("phone control unavailable")?
+            .set_ringing(enabled)
+            .await
     }
 
     pub async fn upgrade(&self, id: &str) -> Result<()> {

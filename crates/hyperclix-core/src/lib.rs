@@ -25,6 +25,7 @@ pub use features::{
         FileInfo, MiShare, TransferDirection, TransferEvent, TransferSummary, TransferTask,
         TransferredFile,
     },
+    phone::PhoneControl,
     relay::{RelayApp, RelayContent, RelayKind, RelayMonitor},
 };
 pub use net::NetBindTarget;

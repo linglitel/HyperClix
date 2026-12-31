@@ -610,13 +610,31 @@ impl DeviceCanvas {
                             .max_w(px(136.))
                             .child(name),
                     )
-                    .child(div().text_xs().text_color(theme.muted_foreground).child(
-                        if session.connected {
-                            lang.text("common.connected").to_owned()
-                        } else {
-                            lang.text("dashboard.connecting").to_owned()
-                        },
-                    )),
+                    .child(
+                        h_flex()
+                            .gap_1()
+                            .text_xs()
+                            .text_color(theme.muted_foreground)
+                            .child(
+                                lang.text(if session.connected {
+                                    "common.connected"
+                                } else {
+                                    "dashboard.connecting"
+                                })
+                                .to_owned(),
+                            )
+                            .when_some(session.summary.battery, |row, battery| {
+                                let icon = if battery.charging {
+                                    IconName::BatteryCharging
+                                } else if battery.percent <= 20 {
+                                    IconName::BatteryLow
+                                } else {
+                                    IconName::Battery
+                                };
+                                row.child(Icon::new(icon).size_3())
+                                    .child(format!("{}%", battery.percent))
+                            }),
+                    ),
             )
             .into_any_element()
     }
@@ -1092,6 +1110,7 @@ impl DeviceCanvas {
             });
 
         let sid_mirror = sid.clone();
+        let sid_ring = sid.clone();
         let sid_upgrade = sid.clone();
         let sid_disc = sid.clone();
         let sid_relay_toggle = sid.clone();
@@ -1113,7 +1132,7 @@ impl DeviceCanvas {
             .border_color(theme.border)
             .bg(theme.background.opacity(0.96))
             .shadow_md()
-            // Top bar: device summary + P2P upgrade + disconnect
+            // Let addresses wrap before they crowd the device controls.
             .child(
                 h_flex()
                     .justify_between()
@@ -1121,6 +1140,9 @@ impl DeviceCanvas {
                     .gap_3()
                     .child(
                         h_flex()
+                            .min_w_0()
+                            .flex_1()
+                            .flex_wrap()
                             .items_center()
                             .gap_2()
                             .child(Icon::new(device_icon(session.summary.device_type)).size_4())
@@ -1128,6 +1150,7 @@ impl DeviceCanvas {
                                 div()
                                     .font_semibold()
                                     .text_sm()
+                                    .truncate()
                                     .text_color(theme.foreground)
                                     .child(session.name()),
                             )
@@ -1144,7 +1167,35 @@ impl DeviceCanvas {
                     )
                     .child(
                         h_flex()
+                            .flex_shrink_0()
                             .gap_2()
+                            .when_some(session.summary.ringing, |row, ringing| {
+                                row.child(
+                                    Button::new("dock-ring")
+                                        .icon(if ringing {
+                                            IconName::BellOff
+                                        } else {
+                                            IconName::BellRing
+                                        })
+                                        .label(
+                                            lang.text(if ringing {
+                                                "dashboard.stopRing"
+                                            } else {
+                                                "dashboard.ringPhone"
+                                            })
+                                            .to_owned(),
+                                        )
+                                        .outline()
+                                        .small()
+                                        .disabled(!ip_link || session.is_upgrading())
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.store.read(cx).send(UiCommand::SetRinging {
+                                                session_id: sid_ring.clone(),
+                                                enabled: !ringing,
+                                            });
+                                        })),
+                                )
+                            })
                             .when(session.can_upgrade_p2p() && has_wifi, |row| {
                                 let disabled = session.upgrade_p2p_disabled(has_wifi);
                                 row.child(
@@ -1466,6 +1517,17 @@ impl DeviceCanvas {
                     lang.text("dashboard.sessionState").to_owned(),
                     state_text.to_owned(),
                 ));
+                if let Some(battery) = sum.battery {
+                    let value = if battery.charging {
+                        lang.format(
+                            "dashboard.charging",
+                            &[("percent", &battery.percent.to_string())],
+                        )
+                    } else {
+                        format!("{}%", battery.percent)
+                    };
+                    rows.push((lang.text("dashboard.battery").to_owned(), value));
+                }
                 if let Some(ip) = sum.local_ip {
                     rows.push((
                         lang.text("dashboard.localAddress").to_owned(),
@@ -2118,6 +2180,8 @@ mod tests {
                 ble_address: ble.map(str::to_owned),
                 wifi_ssid: None,
                 services: Vec::new(),
+                battery: None,
+                ringing: None,
                 state: SessionState::Ready,
                 clipboard_enabled: false,
                 relay_enabled: false,
