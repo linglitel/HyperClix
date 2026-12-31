@@ -113,11 +113,8 @@ pub(super) enum UpgradeOutcome {
         result: Result<StagingLink>,
     },
     #[cfg_attr(
-        all(not(target_os = "windows"), not(test)),
-        expect(
-            dead_code,
-            reason = "constructed by Windows GO hosting and cross-platform tests"
-        )
+        not(target_os = "windows"),
+        expect(dead_code, reason = "constructed by Windows GO hosting")
     )]
     Hosted {
         full: u32,
@@ -126,7 +123,7 @@ pub(super) enum UpgradeOutcome {
         result: Result<(StagingLink, Vec<u8>)>,
     },
     #[cfg_attr(
-        all(not(target_os = "windows"), not(test)),
+        not(target_os = "windows"),
         expect(dead_code, reason = "constructed by Windows outbound GO hosting")
     )]
     OutboundHosted {
